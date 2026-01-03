@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>NFL Franchise GM</title>
+  </head>
+  <body>
+    <!-- NFL Franchise GM game -->
+    <div id="nfl-franchise-game-container"></div>
+    <div id="nfl-franchise-game-container"></div>
+<script>
+(function () {
+  const root = document.getElementById("nfl-franchise-game-container");
+  root.innerHTML = `
+    <style>
+      #nfl-game {
+        font-family: Arial, sans-serif;
+        max-width: 520px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 12px;
+        background: #f2f5f9;
+      }
+      #nfl-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      #nfl-header h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+      #nfl-team-name {
+        font-weight: bold;
+      }
+      #nfl-panel {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+      #nfl-panel div {
+        background: #ffffff;
+        border-radius: 6px;
+        padding: 6px;
+        border: 1px solid #e0e0e0;
+      }
+      #nfl-sliders label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 2px;
+      }
+      #nfl-sliders input[type=range] {
+        width: 100%;
+      }
+      #nfl-controls {
+        margin: 8px 0;
+        text-align: right;
+      }
+      #nfl-controls button {
+        margin-left: 4px;
+        padding: 6px 10px;
+        font-size: 13px;
+        border-radius: 4px;
+        border: 1px solid #2e7d32;
+        background: #2e7d32;
+        color: #fff;
+        cursor: pointer;
+      }
+      #nfl-controls button.secondary {
+        border-color: #1976d2;
+        background: #1976d2;
+      }
+      #nfl-controls button:disabled {
+        background: #aaa;
+        border-color: #aaa;
+        cursor: default;
+      }
+      #nfl-season-info {
+        font-size: 13px;
+        margin-bottom: 4px;
+      }
+      #nfl-log {
+        height: 170px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        background: #fff;
+        padding: 6px;
+        font-size: 12px;
+        line-height: 1.4;
+        white-space: pre-line;
+      }
+      #nfl-summary {
+        font-size: 13px;
+        margin-top: 6px;
+      }
+    </style>
+    <div id="nfl-game">
+      <div id="nfl-header">
+        <h2>NFL Franchise GM</h2>
+        <span id="nfl-team-name">Your NFL Team</span>
+      </div>
+
+      <div id="nfl-panel">
+        <div id="nfl-sliders">
+          <label>Offense Rating: <span id="nfl-offense-val">75</span></label>
+          <input type="range" id="nfl-offense" min="50" max="99" value="75">
+
+          <label>Defense Rating: <span id="nfl-defense-val">75</span></label>
+          <input type="range" id="nfl-defense" min="50" max="99" value="75">
+
+          <label>Coaching Rating: <span id="nfl-coach-val">75</span></label>
+          <input type="range" id="nfl-coach" min="50" max="99" value="75">
+        </div>
+
+        <div>
+          <div>Season: <span id="nfl-season">1</span></div>
+          <div>Game: <span id="nfl-game-number">0</span> / <span id="nfl-games-total">17</span></div>
+          <div>Record: <span id="nfl-record">0-0</span></div>
+          <div>Playoff Odds: <span id="nfl-playoffs">0%</span></div>
+          <div>Franchise Value: $<span id="nfl-value">4500</span>M</div>
+          <div>Fan Hype: <span id="nfl-hype">60</span>/100</div>
+        </div>
+      </div>
+
+      <div id="nfl-season-info">
+        Manage your NFL franchise over a 17-game regular season. Adjust ratings between seasons to chase the Super Bowl.
+      </div>
+
+      <div id="nfl-controls">
+        <button id="nfl-new-season" class="secondary">New Season</button>
+        <button id="nfl-sim-one">Sim Week</button>
+        <button id="nfl-sim-all">Sim Season</button>
+      </div>
+
+      <div id="nfl-log"></div>
+      <div id="nfl-summary"></div>
+    </div>
+  `;
+
+  const offenseSlider = root.querySelector("#nfl-offense");
+  const defenseSlider = root.querySelector("#nfl-defense");
+  const coachSlider = root.querySelector("#nfl-coach");
+  const offenseVal = root.querySelector("#nfl-offense-val");
+  const defenseVal = root.querySelector("#nfl-defense-val");
+  const coachVal = root.querySelector("#nfl-coach-val");
+
+  const seasonEl = root.querySelector("#nfl-season");
+  const gameNumberEl = root.querySelector("#nfl-game-number");
+  const gamesTotalEl = root.querySelector("#nfl-games-total");
+  const recordEl = root.querySelector("#nfl-record");
+  const playoffsEl = root.querySelector("#nfl-playoffs");
+  const valueEl = root.querySelector("#nfl-value");
+  const hypeEl = root.querySelector("#nfl-hype");
+  const logEl = root.querySelector("#nfl-log");
+  const summaryEl = root.querySelector("#nfl-summary");
+
+  const btnNewSeason = root.querySelector("#nfl-new-season");
+  const btnSimOne = root.querySelector("#nfl-sim-one");
+  const btnSimAll = root.querySelector("#nfl-sim-all");
+
+  let season = 1;
+  let gamesPlayed = 0;
+  const gamesPerSeason = 17; // NFL regular season length
+  let wins = 0;
+  let losses = 0;
+  let franchiseValue = 4500; // in millions
+  let fanHype = 60;
+
+  gamesTotalEl.textContent = gamesPerSeason;
+
+  function updateSliderLabels() {
+    offenseVal.textContent = offenseSlider.value;
+    defenseVal.textContent = defenseSlider.value;
+    coachVal.textContent = coachSlider.value;
+  }
+
+  function updateHeader() {
+    seasonEl.textContent = season;
+    gameNumberEl.textContent = gamesPlayed;
+    recordEl.textContent = wins + "-" + losses;
+    valueEl.textContent = franchiseValue.toFixed(0);
+    hypeEl.textContent = fanHype.toFixed(0);
+    playoffsEl.textContent = estimatePlayoffOdds().toFixed(0) + "%";
+  }
+
+  function appendLog(text) {
+    logEl.textContent += text + "\n";
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function resetSeason() {
+    gamesPlayed = 0;
+    wins = 0;
+    losses = 0;
+    summaryEl.textContent = "";
+    logEl.textContent = "";
+    updateHeader();
+  }
+
+  function estimatePlayoffOdds() {
+    if (gamesPlayed === 0) return 0;
+    const winPct = wins / gamesPlayed;
+    // Simple heuristic: around 10+ wins tends to be playoff-level
+    const projectedWins = winPct * gamesPerSeason;
+    let odds = (projectedWins / gamesPerSeason) * 100;
+    odds += (fanHype - 50) * 0.3;
+    odds = Math.max(0, Math.min(100, odds));
+    return odds;
+  }
+
+  function endSeasonSummary() {
+    const winPct = wins / gamesPerSeason;
+    let text = "Season " + season + " finished " + wins + "-" + losses + ". ";
+    if (wins >= 12) {
+      text += "You dominated the league and secured the 1-seed. Super Bowl expectations are sky-high.";
+      fanHype += 12;
+      franchiseValue += 500;
+    } else if (wins >= 10) {
+      text += "Strong playoff team. Fans are energized and merch is flying off the shelves.";
+      fanHype += 8;
+      franchiseValue += 300;
+    } else if (wins >= 7) {
+      text += "Middling season. Some optimism, but talk-radio is split on your front office.";
+      fanHype += 2;
+      franchiseValue += 100;
+    } else if (wins >= 4) {
+      text += "Disappointing year. The fanbase is restless and pressure mounts on coaching.";
+      fanHype -= 8;
+      franchiseValue -= 150;
+    } else {
+      text += "Disaster season. The locker room is tense and fans are calling for a rebuild.";
+      fanHype -= 15;
+      franchiseValue -= 300;
+    }
+
+    fanHype = Math.max(10, Math.min(100, fanHype));
+    franchiseValue = Math.max(1000, franchiseValue);
+
+    summaryEl.textContent = text;
+    updateHeader();
+  }
+
+  function simulateGame() {
+    if (gamesPlayed >= gamesPerSeason) {
+      appendLog("Regular season complete. Start a new season.");
+      return;
+    }
+
+    const off = parseInt(offenseSlider.value, 10);
+    const def = parseInt(defenseSlider.value, 10);
+    const coach = parseInt(coachSlider.value, 10);
+
+    // Combine into overall rating
+    const teamRating = (off * 0.4) + (def * 0.4) + (coach * 0.2) + (fanHype - 50) * 0.3;
+    const opponentRating = 70 + (Math.random() * 20 - 10); // random NFL parity band
+
+    // Random variance simulating injuries, weather, etc.
+    const variance = Math.random() * 20 - 10;
+
+    const scoreDiff = teamRating - opponentRating + variance;
+    const week = gamesPlayed + 1;
+
+    let resultText;
+    if (scoreDiff > 3) {
+      wins++;
+      fanHype += 1.5;
+      franchiseValue += 40;
+      resultText = "Week " + week + ": Win. Your team outplays the opponent and closes it out in the 4th quarter.";
+    } else if (scoreDiff < -3) {
+      losses++;
+      fanHype -= 1.2;
+      franchiseValue -= 20;
+      resultText = "Week " + week + ": Loss. Costly mistakes and a late drive stall your comeback attempt.";
+    } else {
+      // Close game coin flip
+      if (Math.random() < 0.5) {
+        wins++;
+        fanHype += 2;
+        franchiseValue += 50;
+        resultText = "Week " + week + ": Narrow win. A game-winning drive in the final minutes has fans buzzing.";
+      } else {
+        losses++;
+        fanHype -= 2;
+        franchiseValue -= 30;
+        resultText = "Week " + week + ": Heartbreaking loss. A blown lead sparks talk of changes.";
+      }
+    }
+
+    fanHype = Math.max(10, Math.min(100, fanHype));
+    franchiseValue = Math.max(1000, franchiseValue);
+
+    gamesPlayed++;
+    appendLog(resultText);
+    updateHeader();
+
+    if (gamesPlayed === gamesPerSeason) {
+      endSeasonSummary();
+    }
+  }
+
+  function simFullSeason() {
+    while (gamesPlayed < gamesPerSeason) {
+      simulateGame();
+    }
+  }
+
+  offenseSlider.addEventListener("input", updateSliderLabels);
+  defenseSlider.addEventListener("input", updateSliderLabels);
+  coachSlider.addEventListener("input", updateSliderLabels);
+
+  btnNewSeason.addEventListener("click", function () {
+    season++;
+    resetSeason();
+  });
+
+  btnSimOne.addEventListener("click", function () {
+    simulateGame();
+  });
+
+  btnSimAll.addEventListener("click", function () {
+    simFullSeason();
+  });
+
+  // Initial UI
+  updateSliderLabels();
+  updateHeader();
+})();
+</script>
+
+  </body>
+</html>
